@@ -2327,9 +2327,9 @@ dependencies = [
 
 [[package]]
 name = "confik"
-version = "0.15.13"
+version = "0.15.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5c46e8a64ab57b88aa804e2c078e4ff59960b53e82a224fe19d148dfc1d574f7"
+checksum = "21405e81f61c89a9bb9c6b4846652f0ce8f22c24e6ae5c3eddca05dbbb596429"
 dependencies = [
  "cfg-if",
  "confik-macros",
@@ -9335,7 +9335,7 @@ name = "tracing-custom-root-span"
 version = "0.0.0"
 dependencies = [
  "actix-web",
- "opentelemetry 0.33.0",
+ "opentelemetry 0.32.0",
  "opentelemetry-otlp 0.32.0",
  "opentelemetry-semantic-conventions",
  "opentelemetry_sdk 0.32.1",
@@ -9436,7 +9436,7 @@ name = "tracing-opentelemetry-example"
 version = "0.0.0"
 dependencies = [
  "actix-web",
- "opentelemetry 0.33.0",
+ "opentelemetry 0.32.0",
  "opentelemetry-otlp 0.32.0",
  "opentelemetry-semantic-conventions",
  "opentelemetry_sdk 0.32.1",
