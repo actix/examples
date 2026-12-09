@@ -1,0 +1,12 @@
+[package]
+name = "rabbitmq"
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+actix-web.workspace = true
+examples-common.workspace = true
+futures-util.workspace = true
+lapin = "4.13"
+tracing.workspace = true
