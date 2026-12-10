@@ -1,5 +1,6 @@
-use std::{collections::VecDeque, env, sync::Mutex};
+use std::{collections::VecDeque, env, sync::Mutex, time::Duration};
 
+use actix_sse::{Data, Event, Sse};
 use actix_web::{
     App, HttpResponse, HttpServer, Responder, error, get, middleware::Logger, post, web,
 };
@@ -14,6 +15,8 @@ use lapin::{
     },
     types::FieldTable,
 };
+use tokio::sync::broadcast;
+use tokio_stream::wrappers::{BroadcastStream, errors::BroadcastStreamRecvError};
 
 /// Queue that the publisher writes to and the consumer reads from.
 const QUEUE: &str = "actix-example";
@@ -21,10 +24,21 @@ const QUEUE: &str = "actix-example";
 /// Number of received messages that are kept in memory.
 const MAX_RECEIVED: usize = 20;
 
-/// Most recent messages received by the consumer, oldest first.
-#[derive(Default)]
+/// Most recent messages received by the consumer, oldest first, plus a live broadcast channel.
 struct Received {
     messages: Mutex<VecDeque<String>>,
+    events: broadcast::Sender<String>,
+}
+
+impl Default for Received {
+    fn default() -> Self {
+        let (events, _) = broadcast::channel(MAX_RECEIVED);
+
+        Self {
+            messages: Mutex::new(VecDeque::new()),
+            events,
+        }
+    }
 }
 
 impl Received {
@@ -35,7 +49,14 @@ impl Received {
             messages.pop_front();
         }
 
-        messages.push_back(message);
+        messages.push_back(message.clone());
+        drop(messages);
+
+        let _ = self.events.send(message);
+    }
+
+    fn subscribe(&self) -> broadcast::Receiver<String> {
+        self.events.subscribe()
     }
 }
 
@@ -79,6 +100,22 @@ async fn list_received(received: web::Data<Received>) -> impl Responder {
     let messages = received.messages.lock().unwrap();
 
     HttpResponse::Ok().json(&*messages)
+}
+
+/// Streams messages as the consumer receives them using Server-Sent Events (SSE).
+#[get("/messages/stream")]
+async fn stream_received(received: web::Data<Received>) -> impl Responder {
+    let stream = BroadcastStream::new(received.subscribe()).filter_map(|result| async move {
+        match result {
+            Ok(message) => Some(Event::Data(Data::new(message))),
+            Err(BroadcastStreamRecvError::Lagged(skipped)) => {
+                tracing::warn!(skipped, "SSE client lagged behind broadcast channel");
+                None
+            }
+        }
+    });
+
+    Sse::from_infallible_stream(stream).with_keep_alive(Duration::from_secs(15))
 }
 
 /// Consumes messages from the queue until the consumer is cancelled or the connection closes.
@@ -159,6 +196,7 @@ async fn main() -> eyre::Result<()> {
             .app_data(received.clone())
             .service(publish)
             .service(list_received)
+            .service(stream_received)
             .wrap(Logger::default())
     })
     .workers(2)

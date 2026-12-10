@@ -5,6 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+actix-sse = "0.3"
 actix-web.workspace = true
 color-eyre.workspace = true
 err-report.workspace = true
@@ -13,4 +14,5 @@ eyre.workspace = true
 futures-util.workspace = true
 lapin = "4.13"
 tokio.workspace = true
+tokio-stream = { workspace = true, features = ["sync"] }
 tracing.workspace = true

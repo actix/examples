@@ -7329,6 +7329,7 @@ dependencies = [
 name = "rabbitmq"
 version = "0.0.0"
 dependencies = [
+ "actix-sse",
  "actix-web",
  "color-eyre",
  "err-report",
@@ -7337,6 +7338,7 @@ dependencies = [
  "futures-util",
  "lapin",
  "tokio",
+ "tokio-stream",
  "tracing",
 ]
 
