@@ -54,6 +54,7 @@ members = [
   "middleware/request-extensions",
   "middleware/various",
   "protobuf",
+  "rabbitmq",
   "run-in-thread",
   "server-sent-events",
   "shutdown-server",
