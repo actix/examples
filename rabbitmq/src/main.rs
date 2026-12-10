@@ -3,6 +3,7 @@ use std::{collections::VecDeque, env, sync::Mutex};
 use actix_web::{
     App, HttpResponse, HttpServer, Responder, error, get, middleware::Logger, post, web,
 };
+use err_report::Report;
 use eyre::WrapErr as _;
 use futures_util::StreamExt as _;
 use lapin::{
@@ -53,9 +54,15 @@ async fn publish(
             BasicProperties::default().with_content_type("text/plain".into()),
         )
         .await
-        .map_err(error::ErrorInternalServerError)?
+        .map_err(|err| {
+            tracing::error!(error = %Report::new(&err), "Failed to publish message");
+            error::ErrorInternalServerError("Failed to publish message")
+        })?
         .await
-        .map_err(error::ErrorInternalServerError)?;
+        .map_err(|err| {
+            tracing::error!(error = %Report::new(&err), "Failed to confirm published message");
+            error::ErrorInternalServerError("Failed to confirm published message")
+        })?;
 
     if confirmation.is_nack() {
         return Err(error::ErrorInternalServerError(
@@ -164,8 +171,12 @@ async fn main() -> eyre::Result<()> {
 
     match consumer.await {
         Ok(Ok(())) => {}
-        Ok(Err(err)) => tracing::warn!("Consumer stopped with an error: {err}"),
-        Err(err) => tracing::warn!("Consumer task failed: {err}"),
+        Ok(Err(err)) => {
+            tracing::warn!(error = %Report::new(&err), "Consumer stopped with an error");
+        }
+        Err(err) => {
+            tracing::warn!(error = %Report::new(&err), "Consumer task failed");
+        }
     }
 
     Ok(())

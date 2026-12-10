@@ -7331,6 +7331,7 @@ version = "0.0.0"
 dependencies = [
  "actix-web",
  "color-eyre",
+ "err-report",
  "examples-common",
  "eyre",
  "futures-util",
