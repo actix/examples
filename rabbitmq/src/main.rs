@@ -1,8 +1,9 @@
-use std::{collections::VecDeque, env, io, sync::Mutex};
+use std::{collections::VecDeque, env, sync::Mutex};
 
 use actix_web::{
     App, HttpResponse, HttpServer, Responder, error, get, middleware::Logger, post, web,
 };
+use eyre::WrapErr as _;
 use futures_util::StreamExt as _;
 use lapin::{
     BasicProperties, Channel, Connection, ConnectionProperties,
@@ -39,7 +40,10 @@ impl Received {
 
 /// Publishes the request body to the queue and waits for the broker to confirm it.
 #[post("/messages")]
-async fn publish(channel: web::Data<Channel>, body: String) -> actix_web::Result<impl Responder> {
+async fn publish(
+    web::ThinData(channel): web::ThinData<Channel>,
+    body: String,
+) -> actix_web::Result<impl Responder> {
     let confirmation = channel
         .basic_publish(
             "".into(),
@@ -55,7 +59,7 @@ async fn publish(channel: web::Data<Channel>, body: String) -> actix_web::Result
 
     if confirmation.is_nack() {
         return Err(error::ErrorInternalServerError(
-            "RabbitMQ did not accept the message.",
+            "RabbitMQ did not accept the message",
         ));
     }
 
@@ -66,6 +70,7 @@ async fn publish(channel: web::Data<Channel>, body: String) -> actix_web::Result
 #[get("/messages")]
 async fn list_received(received: web::Data<Received>) -> impl Responder {
     let messages = received.messages.lock().unwrap();
+
     HttpResponse::Ok().json(&*messages)
 }
 
@@ -93,8 +98,9 @@ async fn consume(channel: Channel, received: web::Data<Received>) -> lapin::Resu
     Ok(())
 }
 
-#[actix_web::main]
-async fn main() -> io::Result<()> {
+#[tokio::main(flavor = "local")]
+async fn main() -> eyre::Result<()> {
+    color_eyre::install()?;
     examples_common::init_standard_logger();
 
     let addr = env::var("AMQP_ADDR").unwrap_or_else(|_| "amqp://127.0.0.1:5672/%2f".to_owned());
@@ -103,17 +109,18 @@ async fn main() -> io::Result<()> {
 
     let connection = Connection::connect(&addr, ConnectionProperties::default())
         .await
-        .map_err(io::Error::other)?;
+        .wrap_err("Failed to connect to RabbitMQ")?;
 
     // Use separate channels for publishing and consuming.
     let publish_channel = connection
         .create_channel()
         .await
-        .map_err(io::Error::other)?;
+        .wrap_err("Failed to create publish channel")?;
+
     let consume_channel = connection
         .create_channel()
         .await
-        .map_err(io::Error::other)?;
+        .wrap_err("Failed to create consume channel")?;
 
     publish_channel
         .queue_declare(
@@ -122,25 +129,23 @@ async fn main() -> io::Result<()> {
             FieldTable::default(),
         )
         .await
-        .map_err(io::Error::other)?;
+        .wrap_err("Failed to declare queue")?;
 
     // Ask the broker to confirm each published message.
     publish_channel
         .confirm_select(ConfirmSelectOptions::default())
         .await
-        .map_err(io::Error::other)?;
+        .wrap_err("Failed to enable publisher confirms")?;
 
     let received = web::Data::new(Received::default());
 
-    let consumer = actix_web::rt::spawn(consume(consume_channel, received.clone()));
-
-    let publish_channel = web::Data::new(publish_channel);
+    let consumer = tokio::spawn(consume(consume_channel, received.clone()));
 
     tracing::info!("Starting HTTP server at http://localhost:8080");
 
     HttpServer::new(move || {
         App::new()
-            .app_data(publish_channel.clone())
+            .app_data(web::ThinData(publish_channel.clone()))
             .app_data(received.clone())
             .service(publish)
             .service(list_received)
@@ -155,7 +160,7 @@ async fn main() -> io::Result<()> {
     connection
         .close(200, "Server shutting down".into())
         .await
-        .map_err(io::Error::other)?;
+        .wrap_err("Failed to close RabbitMQ connection")?;
 
     match consumer.await {
         Ok(Ok(())) => {}

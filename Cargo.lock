@@ -7330,9 +7330,12 @@ name = "rabbitmq"
 version = "0.0.0"
 dependencies = [
  "actix-web",
+ "color-eyre",
  "examples-common",
+ "eyre",
  "futures-util",
  "lapin",
+ "tokio",
  "tracing",
 ]
 
