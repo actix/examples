@@ -132,7 +132,10 @@ async fn main() -> eyre::Result<()> {
     publish_channel
         .queue_declare(
             QUEUE.into(),
-            QueueDeclareOptions::default(),
+            QueueDeclareOptions {
+                durable: true,
+                ..Default::default()
+            },
             FieldTable::default(),
         )
         .await
