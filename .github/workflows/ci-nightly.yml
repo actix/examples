@@ -71,11 +71,3 @@ jobs:
           chmod a+rwx test.db
           cargo test -p=db-diesel --no-fail-fast -- --nocapture
         timeout-minutes: 10
-
-      - name: Install cargo-ci-cache-clean
-        uses: taiki-e/install-action@v2.91.0
-        with:
-          tool: cargo-ci-cache-clean
-
-      - name: CI cache clean
-        run: cargo-ci-cache-clean
