@@ -47,6 +47,7 @@ members = [
   "json/json-validation",
   "json/json",
   "json/jsonrpc",
+  "mcp-server/byo",
   "mcp-server/standalone",
   "middleware/encrypted-payloads",
   "middleware/http-response",

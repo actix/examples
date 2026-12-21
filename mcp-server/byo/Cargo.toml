@@ -1,0 +1,29 @@
+[package]
+name = "mcp-server-byo"
+version = "0.1.0"
+publish.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+actix-web.workspace = true
+async-trait = "0.1"
+base64 = "0.23"
+rust-mcp-actix = { version = "2.1.0", default-features = false }
+rust-mcp-sdk = { version = "2.2.0", default-features = false, features = ["macros", "server"] }
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["time"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+# Tests only call http://127.0.0.1, so disable default TLS features and avoid
+# pulling a TLS/crypto stack into the example build.
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
+rust-mcp-sdk = { version = "2.2.0", default-features = false, features = [
+    "client",
+    "macros",
+    "server",
+    "streamable-http",
+] }
