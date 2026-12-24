@@ -895,7 +895,7 @@ dependencies = [
  "apalis-codec",
  "apalis-core",
  "futures",
- "redis 1.8.3",
+ "redis 1.8.5",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -2226,7 +2226,7 @@ version = "1.0.0"
 dependencies = [
  "actix-web",
  "env_logger",
- "redis 1.8.3",
+ "redis 1.8.5",
  "tokio",
 ]
 
@@ -3102,7 +3102,7 @@ version = "0.0.0"
 dependencies = [
  "actix-web",
  "env_logger",
- "redis 1.8.3",
+ "redis 1.8.5",
  "serde",
  "tokio",
  "tracing",
@@ -7530,9 +7530,9 @@ dependencies = [
 
 [[package]]
 name = "redis"
-version = "1.8.3"
+version = "1.8.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c85db9332bbc47e826283f0a6058d747c478ed2278976279cefd22154d541b98"
+checksum = "83cab959dede97fd49a1b0bdceb5cecede918c8ae4d64f1002a85d9d7e37555d"
 dependencies = [
  "arc-swap",
  "arcstr",
