@@ -51,3 +51,12 @@ cargo sqlx prepare
 ```
 
 SQLx writes the metadata to `.sqlx`. Set `SQLX_OFFLINE=true` only after this metadata exists and matches the schema.
+
+In a separate SQLite app with this schema and SQLx 0.9.1+, [Reylo](https://reylo.dev/docs/rust#setup) runs compile-time checked queries on your pool. With `id: i64` and `pool: SqlitePool`, looking up a task description returns an optional row:
+
+```rust
+let task = reylo::query!("SELECT description FROM tasks WHERE id = :id")
+    .run(&pool)
+    .await?;
+let description: Option<String> = task.map(|row| row.description);
+```
