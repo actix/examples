@@ -8,7 +8,7 @@ This example puts a small Actix Web service in front of that API:
 - `GET /bots/{name}` — the full upstream record for one bot.
 - `GET /live?limit=10` — currently running matches, slimmed down to the two bots and a watch URL.
 
-The upstream host and paths are fixed in code. The only user input is a bot name (validated against the ladder's slug format) and a `limit` bounded to `[1, 100]`, so the service cannot be turned into a server-side request forgery (SSRF) proxy for arbitrary addresses. Upstream failures are mapped to `404` (unknown bot) or `502` (anything else) without leaking upstream bodies, responses are size-capped, and the client has a 10-second timeout.
+The upstream host and paths are fixed in code. The only user input is a bot name (validated against the ladder's slug format) and a `limit` bounded to `[1, 100]`, so the service cannot be turned into a server-side request forgery (SSRF) proxy for arbitrary addresses. Upstream failures are mapped to `404` (unknown bot only) or `502` (anything else, including a `404` from the ladder/live endpoints) without leaking upstream bodies, responses are size-capped, redirects are not followed, and the client has a 10-second timeout. Concurrent ladder cache misses coalesce onto a single upstream fetch, and only payloads that pass validation are cached.
 
 ## Usage
 
@@ -25,7 +25,7 @@ curl "http://127.0.0.1:8080/bots/kintsugi"
 curl "http://127.0.0.1:8080/live?limit=5"
 ```
 
-By default the example talks to `https://api.battle.training`; set `BATTLE_TRAINING_API_URL` to point it at a stub or mirror instead.
+By default the example talks to `https://api.battle.training`; set `BATTLE_TRAINING_API_URL` to point it at a stub or mirror instead. It must be an http(s) URL with a host and no credentials, query string, or fragment (a path prefix is allowed); anything else fails at startup.
 
 ## Tests
 
